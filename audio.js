@@ -1,11 +1,6 @@
-// A small chamber score, sea wash and encounter cues, synthesized on the device.
 const sound = (() => {
   let context, master, bed, foam, noise, muted = false, paused = false, reading = false;
-  let nextBeat = 0, beat = 0, nextWash = 0, melodyHold = 0;
-  const melody = [74, 0, 78, 81, 0, 78, 76, 0, 71, 74, 0, 78,
-    79, 0, 83, 81, 0, 79, 76, 0, 73, 76, 0, 0];
-  const roots = [50, 47, 43, 45];
-  const hz = note => 440 * 2 ** ((note - 69) / 12);
+  let nextWash = 0;
 
   function mix() {
     if (!context) return;
@@ -90,19 +85,10 @@ const sound = (() => {
         note(now + 0.2, 1320, 0.21, 0.05, 'sine', master, 980);
         break;
       case 'feed':
-        [74, 81].forEach((n, i) => note(now + i * 0.09, hz(n), 0.45, 0.1, 'sine', master));
         wash(now + 0.08, 0.23, 0.12, 1650, master);
         break;
       case 'splash':
         wash(now, 0.52, 0.31, 1780, master);
-        break;
-      case 'win':
-        melodyHold = now + 4.2;
-        [74, 78, 81, 83, 81, 86].forEach((n, i) => {
-          const at = now + [0, 0.3, 0.6, 1.05, 1.5, 2.1][i];
-          note(at, hz(n), i === 5 ? 1.6 : 0.67, 0.13, 'triangle', master);
-          note(at, hz(n - 12), 0.9, 0.065, 'sine', master);
-        });
         break;
     }
   }
@@ -114,16 +100,6 @@ const sound = (() => {
       foam.gain.setTargetAtTime(0.06 + Math.random() * 0.08, now, 0.9);
       wash(now, 1.6, 0.12, 1250 + Math.random() * 440, bed);
       nextWash = now + 2.5 + Math.random() * 2;
-    }
-    if (now < melodyHold) return;
-    if (nextBeat < now) nextBeat = now + 0.02;
-    while (nextBeat < now + 0.13) {
-      const root = roots[Math.floor(beat / 6)], pitch = melody[beat];
-      if (beat % 6 === 0) note(nextBeat, hz(root), 1.9, 0.095, 'sine', bed);
-      if (beat % 3 === 1) note(nextBeat, hz(root + 7), 1.05, 0.053, 'triangle', bed);
-      if (pitch) note(nextBeat, hz(pitch), 1.25, 0.075, 'triangle', bed);
-      beat = (beat + 1) % melody.length;
-      nextBeat += 0.57;
     }
   }
   return {start, effect, update,

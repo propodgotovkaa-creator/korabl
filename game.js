@@ -101,13 +101,13 @@ function reset(){x=z=heading=camYaw=turn=round=read=hits=iceTimer=wakeClock=0;ca
 function start(){sound.start();wordList=words();reset();setMode('sail')}
 function menu(){if($('dialog').open)$('dialog').close();reset();setMode('menu')}
 function makeObstacle(){const side=Math.random()<.5?-1:1;obstacles.push({x:clamp(x+side*(1.3+rand()*6),-21,21),z:z+24+rand()*6,r:1.45+rand()*1.45,age:0,v:Math.floor(rand()*5),seed:Math.floor(rand()*999),touched:false});const o=obstacles.at(-1);burst(o.x,.07,o.z,17);sound.effect('ice')}
-function openFeed(){setMode('feed');speed=0;fed.clear();const box=$('#fish');box.replaceChildren();wordList.slice(round*3,round*3+3).forEach((word,i)=>{let b=document.createElement('button');b.textContent=word;b.onclick=()=>{if(paused||mode!=='feed'||fed.has(i))return;fed.add(i);b.disabled=true;
+function openFeed(){setMode('feed');speed=0;fed.clear();const box=$('#fish');box.replaceChildren();wordList.slice(round*3,round*3+3).forEach((word,i)=>{let b=document.createElement('button');b.append($('#fishOutline').content.cloneNode(true),word);b.onclick=()=>{if(paused||mode!=='feed'||fed.has(i))return;fed.add(i);b.disabled=true;
  const rect=b.getBoundingClientRect(),sx=(rect.left+rect.width/2-W/2)/f,sy=(H/2-rect.top-rect.height/2)/f,depth=8,h=(sy*cos(pitch)-sin(pitch))*depth,forward=(cos(pitch)+sy*sin(pitch))*depth;
  flights.push({age:0,s:[camX+sx*depth*cos(camYaw)+forward*sin(camYaw),camY+h,camZ+forward*cos(camYaw)-sx*depth*sin(camYaw)]})};box.append(b)})}
 function modal(title,msg,actions){$('#modalTitle').textContent=title;$('#modalText').textContent=msg;let box=$('#modalActions');box.replaceChildren();for(const [label,fn] of actions){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('dialog').close();fn()};box.append(b)}$('dialog').showModal()}
-function pause(){if(mode==='menu'||mode==='won'||paused)return;paused=true;keys.clear();release();sound.setPaused(true);modal('Плавание на паузе','Корабль ждёт вашего возвращения.',[['Продолжить',resume]])}
+function pause(){if(mode==='menu'||mode==='won'||paused)return;paused=true;keys.clear();release();sound.setPaused(true);modal('Пауза','',[['Продолжить',resume]])}
 function resume(){paused=false;sound.setPaused(false)}
-function win(){setMode('won');sound.effect('win');modal('Ты — настоящий капитан!','Накормлено дельфинов: 5 из 5. Прочитано слов: 15 из 15.',[['Играть ещё раз',start],['Выбрать другие слова',()=>{menu();(customMode?$('#list'):$('#kind')).focus()}],['Главное меню',()=>{showCustom(false);menu()}]])}
+function win(){setMode('won');modal('Ты — настоящий капитан!','Накормлено дельфинов: 5 из 5. Прочитано слов: 15 из 15.',[['Играть ещё раз',start],['Выбрать другие слова',()=>{menu();(customMode?$('#list'):$('#kind')).focus()}],['Главное меню',()=>{showCustom(false);menu()}]])}
 function tick(dt){
  if(paused)return;time+=dt;elapsed+=dt;hits=Math.max(0,hits-dt);sound.update(dt);
  if(mode==='sail'){
