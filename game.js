@@ -72,7 +72,12 @@ function water(){for(const [u,v,r,k] of strokes){const a=camX+mod(u-camX+77.5,15
  poly([[X-p.side*q,.086,Z+.55],[X+p.side*q*.34,.086,Z+.23],[X+p.side*q,.086,Z-.43],[X,.086,Z-.18],[X-p.side*q*.6,.086,Z-.34]],a<.8?'#e4f7df':'#73d6da')});flush()}
 let mode='menu',elapsed=0,round=0,read=0,wordList=[],customMode=false,hits=0,turn=0,joyX=0,joyY=0,iceTimer=0,meetAt=17,obstacles=[],flights=[],fed=new Set(),muted=false,approachSpeed=0,encX=0,encZ=0,endingZ=0;
 function burst(X,Y,Z,n=18){for(let i=0;i<n;i++)spray.push({x:X,y:Y,z:Z,vx:(rand()-.5)*4,vy:1.5+rand()*3,vz:(rand()-.5)*4,age:0,size:.04+rand()*.075})}
-function fishModel(X,Y,Z,s){const T=transform(X,Y,Z,.95,0,.3);rings(T,[[-.19*s,.08*s,.12*s],[0,.17*s,.43*s],[.16*s,.08*s,.2*s]],[[[gold,'#e88741'][0],'#df8742'],['#ffe39a',gold]],7);poly([[-.05,0,-.28],[0,.2,-.56],[0,-.18,-.55]].map(p=>T(p.map(v=>v*s))),gold)}
+const fishColors = [
+ ['#ef7544','#ffc15b','#ffe8ad','#a74439'],
+ ['#27afab','#82d29b','#d8f1cc','#187380'],
+ ['#9382d5','#f49795','#f6dbdd','#585396']
+];
+function fishModel(X,Y,Z,s,index){const [body,fin,belly,shade]=fishColors[index];const T=transform(X,Y,Z,.95,0,.3);rings(T,[[-.19*s,.08*s,.12*s],[0,.17*s,.43*s],[.16*s,.08*s,.2*s]],[[body,shade],[belly,body]],7);poly([[-.05,0,-.28],[0,.2,-.56],[0,-.18,-.55]].map(p=>T(p.map(v=>v*s))),fin)}
 function scene(){sky();water();
  ridges.forEach(([a,b,r,v,k])=>{const Z=camZ+mod(b-camZ+12,205)-12;ice(a,-.4,Z,r,v,k)});
  if(mode==='menu'){ice(-11,-.4,20,4.1,4,21);ice(10,-.3,16,4.2,0,41);ice(-6,-.4,34,2.1,3,74)}
@@ -85,7 +90,7 @@ function scene(){sky();water();
  if(['approach','feed','depart'].includes(mode)){let d=dolphinPos();dolphin(d[0],d[1],d[2],heading+.2,mode==='feed'?(.06-.30*catchMotion()):-.45*cos(elapsed*2),time*2)}
  if(mode==='ending'||mode==='won')for(let i=0;i<5;i++){const a=time*1.6-i*1.05;dolphin(x+(i%2?1:-1)*(3.4+i*.48),.24+1.0*sin(a),z+2+i*1.24,.1,.42*cos(a),a)}
  for(const p of spray){const r=p.size;poly([[p.x-r,p.y,p.z],[p.x,p.y+r*2,p.z],[p.x+r,p.y,p.z],[p.x,p.y-r,p.z]],'#f3ffdf')}
- for(const p of flights){const a=Math.min(1,p.age/.75),d=dolphinPos();fishModel(p.s[0]*(1-a)+d[0]*a,p.s[1]*(1-a)+(d[1]+.5)*a+2*sin(Math.PI*a),p.s[2]*(1-a)+(d[2]+.7)*a,1.3)}
+ for(const p of flights){const a=Math.min(1,p.age/.75),d=dolphinPos();fishModel(p.s[0]*(1-a)+d[0]*a,p.s[1]*(1-a)+(d[1]+.5)*a+2*sin(Math.PI*a),p.s[2]*(1-a)+(d[2]+.7)*a,1.3,p.index)}
  flush()}
 function catchMotion(){return flights.reduce((v,p)=>Math.max(v,Math.max(0,(p.age-.38)/.37)),0)}
 function dolphinPos(){let side=round%2?-1:1;
@@ -101,9 +106,20 @@ function reset(){x=z=heading=camYaw=turn=round=read=hits=iceTimer=wakeClock=0;ca
 function start(){sound.start();wordList=words();reset();setMode('sail')}
 function menu(){if($('dialog').open)$('dialog').close();reset();setMode('menu')}
 function makeObstacle(){const side=Math.random()<.5?-1:1;obstacles.push({x:clamp(x+side*(1.3+rand()*6),-21,21),z:z+24+rand()*6,r:1.45+rand()*1.45,age:0,v:Math.floor(rand()*5),seed:Math.floor(rand()*999),touched:false});const o=obstacles.at(-1);burst(o.x,.07,o.z,17);sound.effect('ice')}
-function openFeed(){setMode('feed');speed=0;fed.clear();const box=$('#fish');box.replaceChildren();wordList.slice(round*3,round*3+3).forEach((word,i)=>{let b=document.createElement('button');b.append($('#fishOutline').content.cloneNode(true),word);b.onclick=()=>{if(paused||mode!=='feed'||fed.has(i))return;fed.add(i);b.disabled=true;
+function openFeed(){setMode('feed');speed=0;fed.clear();const box=$('#fish');box.replaceChildren();wordList.slice(round*3,round*3+3).forEach((word,i)=>{
+ const row=document.createElement('div');
+ row.className='feeding-row';
+ const label=document.createElement('span');
+ label.className='reading-word';
+ label.textContent=word;
+ const b=document.createElement('button');
+ b.setAttribute('aria-label','Покормить дельфина — '+word);
+ ['--body','--fin','--belly','--shade'].forEach((key,k)=>b.style.setProperty(key,fishColors[i][k]));
+ b.append($('#fishArt').content.cloneNode(true));
+ row.append(label,b);
+ b.onclick=()=>{if(paused||mode!=='feed'||fed.has(i))return;fed.add(i);b.disabled=true;
  const rect=b.getBoundingClientRect(),sx=(rect.left+rect.width/2-W/2)/f,sy=(H/2-rect.top-rect.height/2)/f,depth=8,h=(sy*cos(pitch)-sin(pitch))*depth,forward=(cos(pitch)+sy*sin(pitch))*depth;
- flights.push({age:0,s:[camX+sx*depth*cos(camYaw)+forward*sin(camYaw),camY+h,camZ+forward*cos(camYaw)-sx*depth*sin(camYaw)]})};box.append(b)})}
+ flights.push({age:0,index:i,s:[camX+sx*depth*cos(camYaw)+forward*sin(camYaw),camY+h,camZ+forward*cos(camYaw)-sx*depth*sin(camYaw)]})};box.append(row)})}
 function modal(title,msg,actions){$('#modalTitle').textContent=title;$('#modalText').textContent=msg;let box=$('#modalActions');box.replaceChildren();for(const [label,fn] of actions){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('dialog').close();fn()};box.append(b)}$('dialog').showModal()}
 function pause(){if(mode==='menu'||mode==='won'||paused)return;paused=true;keys.clear();release();sound.setPaused(true);modal('Пауза','',[['Продолжить',resume]])}
 function resume(){paused=false;sound.setPaused(false)}
